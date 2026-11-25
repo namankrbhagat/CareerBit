@@ -71,7 +71,9 @@ function Step1setup({onStart}) {
       onStart(result.data)
 
     } catch (error) {
-      console.log(error)
+      console.log("Status:", error.response?.status);
+      console.log("Backend error:", error.response?.data);
+      console.log("Full error:", error);
       setLoading(false);
     }
   }

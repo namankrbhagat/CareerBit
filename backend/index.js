@@ -10,7 +10,9 @@ import paymentRouter from './routes/payment.router.js';
 
 configDotenv()
 const app = express();
+import dns from "node:dns";
 
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const allowedOrigins = [
   "http://localhost:5173", 
   "http://127.0.0.1:5173"
