@@ -10,6 +10,26 @@ const questionsSchema = mongoose.Schema({
   communication:{type:Number,default:0},
   correctness:{type:Number,default:0}
 })
+const violationSchema = new mongoose.Schema({
+  type: {
+    type: String,
+    enum: ["FACE_MISSING", "MULTIPLE_FACES", "LOOKING_AWAY", "TAB_SWITCH"],
+    required: true,
+  },
+  questionIndex: {
+    type: Number,
+    default: 0,
+  },
+  durationSec: {
+    type: Number,
+    default: 0,
+  },
+  timestamp: {
+    type: Date,
+    default: Date.now,
+  },
+}, { _id: false });
+
 const interviewSchema = new mongoose.Schema({
   userId:{
     type:mongoose.Schema.Types.ObjectId,
@@ -40,6 +60,12 @@ const interviewSchema = new mongoose.Schema({
     type:String,
     enum:["Incompleted","completed"],
     default:"Incompleted",
+  },
+  proctoring: {
+    enabled: { type: Boolean, default: false },
+    integrityScore: { type: Number, default: 100 },
+    recordingUrl: { type: String, default: "" },
+    violations: { type: [violationSchema], default: [] },
   },
 },{timestamps:true})
 

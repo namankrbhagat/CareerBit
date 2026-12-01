@@ -3,12 +3,20 @@ import User from "../models/user.model.js";
 import { razorpay } from "../services/razorpay.js";
 import crypto from 'crypto'
 
+const PLANS = {
+  basic: { amount: 100, credits: 150 },
+  pro: { amount: 500, credits: 650 },
+};
+
 export const createOrder = async (req,res) => {
   try {
-    const {planId, amount, credits} = req.body;
-    if(!amount || !credits){
-      return res.status(400).json({message : "Invalid plan data"})
+    const { planId } = req.body;
+    const plan = PLANS[planId];
+    if (!plan) {
+      return res.status(400).json({ message: "Invalid plan selected" });
     }
+
+    const { amount, credits } = plan;
 
     const options = {
       amount: amount*100,
@@ -71,7 +79,7 @@ export const verifyPayment = async (req,res) => {
     res.json({
       success : true,
       message : "Payment verified and credits added",
-      user: "updatedUser"
+      user: updatedUser
     })
   } catch (error) {
     return res.status(500).json({message: `failed to verify Razorpay order ${error}`})

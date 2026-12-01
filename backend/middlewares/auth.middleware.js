@@ -23,6 +23,6 @@ export const isAuth = async (req,res,next) => {
     req.userId = verifyToken.userId
     next();
   } catch (error) {
-    return res.status(500).json({message:`isAuth error ${error}`})
+    return res.status(401).json({message:`Invalid or expired token: ${error.message}`})
   }
 }

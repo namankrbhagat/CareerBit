@@ -41,7 +41,7 @@ const Navbar = () => {
               className="bg-stone-100 px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer hover:bg-stone-200 transition-colors"
             >
               <CircleDollarSign className="w-[18px] h-[18px] text-stone-500" />
-              <span className="text-xs font-bold text-stone-800 tracking-tight">100</span>
+              <span className="text-xs font-bold text-stone-800 tracking-tight">{userData?.credits ?? 0}</span>
             </div>
 
             {/* Dropdown Menu */}

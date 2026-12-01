@@ -81,7 +81,7 @@ function Pricing() {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
       amount: result.data.amount,
       currency: "INR",
-      name: "InterviewIQ.AI",
+      name: "CareerBit.ai",
       description: `${plan.name} - ${plan.credits} Credits`,
       order_id: result.data.id,
 
@@ -90,7 +90,9 @@ function Pricing() {
           withCredentials: true,
           headers: { Authorization: `Bearer ${token}` }
         })
-        dispatch(setUserData(verifypay.data.user))
+        if (verifypay.data?.user && typeof verifypay.data.user === "object") {
+          dispatch(setUserData(verifypay.data.user))
+        }
 
           alert("Payment Successful 🎉 Credits Added!");
           navigate("/")

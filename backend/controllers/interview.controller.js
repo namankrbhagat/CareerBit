@@ -205,8 +205,15 @@ export const submitAnswer = async (req, res) => {
   try {
     const { interviewId, questionIndex, answer, timeTaken } = req.body
 
-    const interview = await Interview.findById(interviewId)
-    const question = interview.questions[questionIndex]
+    const interview = await Interview.findOne({ _id: interviewId, userId: req.userId })
+    if (!interview) {
+      return res.status(404).json({ message: "Interview not found" });
+    }
+
+    const question = interview.questions?.[questionIndex]
+    if (!question) {
+      return res.status(400).json({ message: "Invalid question index" });
+    }
 
     // If no answer
     if (!answer) {
@@ -312,12 +319,58 @@ Answer: ${answer}
 }
 
 
+const ALLOWED_VIOLATION_TYPES = new Set([
+  "FACE_MISSING",
+  "MULTIPLE_FACES",
+  "LOOKING_AWAY",
+  "TAB_SWITCH",
+]);
+
+const VIOLATION_PENALTIES = {
+  FACE_MISSING: 10,
+  MULTIPLE_FACES: 15,
+  LOOKING_AWAY: 5,
+  TAB_SWITCH: 10,
+};
+
+function normalizeProctoring(proctoring) {
+  if (!proctoring || !proctoring.enabled) {
+    return {
+      enabled: false,
+      integrityScore: 100,
+      recordingUrl: "",
+      violations: [],
+    };
+  }
+
+  const rawViolations = Array.isArray(proctoring.violations) ? proctoring.violations : [];
+  const violations = rawViolations
+    .filter((v) => v && ALLOWED_VIOLATION_TYPES.has(v.type))
+    .slice(0, 200)
+    .map((v) => ({
+      type: v.type,
+      questionIndex: Number.isFinite(Number(v.questionIndex)) ? Number(v.questionIndex) : 0,
+      durationSec: Number.isFinite(Number(v.durationSec)) ? Math.max(0, Number(v.durationSec)) : 0,
+      timestamp: v.timestamp ? new Date(v.timestamp) : new Date(),
+    }));
+
+  const penalty = violations.reduce((sum, v) => sum + (VIOLATION_PENALTIES[v.type] || 5), 0);
+  const integrityScore = Math.max(0, Math.min(100, 100 - penalty));
+
+  return {
+    enabled: true,
+    integrityScore,
+    recordingUrl: typeof proctoring.recordingUrl === "string" ? proctoring.recordingUrl : "",
+    violations,
+  };
+}
+
 export const finishInterview = async (req,res) => {
   try {
-    const {interviewId} = req.body
-    const interview = await Interview.findById(interviewId)
+    const { interviewId, proctoring } = req.body
+    const interview = await Interview.findOne({ _id: interviewId, userId: req.userId })
     if(!interview){
-      return res.status(400).json({message:"failed to find Interview"})
+      return res.status(404).json({message:"failed to find Interview"})
     }
 
     const totalQuestions = interview.questions.length;
@@ -352,14 +405,18 @@ export const finishInterview = async (req,res) => {
 
     interview.finalScore = finalScore;
     interview.status = "completed";
+    if (proctoring) {
+      interview.proctoring = normalizeProctoring(proctoring);
+    }
 
     await interview.save();
 
     return res.status(200).json({
-       finalScore: Number(finalScore.toFixed(1)),
+      finalScore: Number(finalScore.toFixed(1)),
       confidence: Number(avgConfidence.toFixed(1)),
       communication: Number(avgCommunication.toFixed(1)),
       correctness: Number(avgCorrectness.toFixed(1)),
+      proctoring: interview.proctoring,
       questionWiseScore: interview.questions.map((q) => ({
         question: q.question,
         score: q.score || 0,
@@ -415,7 +472,7 @@ export const getMyInterviews = async (req, res) => {
 
 export const getInterviewReport = async (req,res) => {
   try {
-    const interview = await Interview.findById(req.params.id)
+    const interview = await Interview.findOne({ _id: req.params.id, userId: req.userId })
 
     if (!interview) {
       return res.status(404).json({ message: "Interview not found" });
@@ -453,6 +510,7 @@ export const getInterviewReport = async (req,res) => {
       confidence: Number(avgConfidence.toFixed(1)),
       communication: Number(avgCommunication.toFixed(1)),
       correctness: Number(avgCorrectness.toFixed(1)),
+      proctoring: interview.proctoring,
       questionWiseScore: interview.questions.map(q => ({
         question: q.question,
         score: q.score || 0,

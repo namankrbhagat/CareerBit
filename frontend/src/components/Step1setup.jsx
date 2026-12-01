@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 // eslint-disable-next-line no-unused-vars
 import {motion} from 'motion/react'
-import {FaUserTie,FaBriefcase,FaFileUpload,FaMicrophoneAlt,FaChartLine} from "react-icons/fa"
+import {FaUserTie,FaBriefcase,FaFileUpload,FaMicrophoneAlt,FaChartLine,FaShieldAlt} from "react-icons/fa"
 import axios from 'axios'
 import { ServerUrl } from '../App'
 import { useDispatch, useSelector } from 'react-redux'
@@ -13,6 +13,7 @@ function Step1setup({onStart}) {
   const [role,setRole] = useState("")
   const [experience,setExperience] = useState("")
   const [mode,setMode] = useState("Technical")
+  const [proctoringEnabled,setProctoringEnabled] = useState(true)
   const [resumeFile,setResumeFile] = useState(false)
   const [loading,setLoading] = useState(false)
   const [projects,setProjects] = useState([])
@@ -48,6 +49,7 @@ function Step1setup({onStart}) {
     } catch (error) {
       console.log(error)
       setAnalysisDone(false)
+      setAnalyzing(false)
     }
   }
 
@@ -68,7 +70,7 @@ function Step1setup({onStart}) {
         dispatch(setUserData({...userData, credits:result.data.creditsLeft}))
       }
       setLoading(false)
-      onStart(result.data)
+      onStart({ ...result.data, proctoringEnabled })
 
     } catch (error) {
       console.log("Status:", error.response?.status);
@@ -227,6 +229,35 @@ function Step1setup({onStart}) {
                   )}
                 </motion.div>
               )}
+
+              <div className='flex items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 rounded-xl p-4'>
+                <div className='flex items-start gap-3'>
+                  <FaShieldAlt className='text-emerald-600 text-lg mt-0.5 shrink-0'/>
+                  <div>
+                    <p className='text-sm font-semibold text-gray-800'>
+                      AI Proctoring Mode
+                    </p>
+                    <p className='text-xs text-gray-600'>
+                      Records webcam, notifies if face leaves screen, and tracks eye gaze &amp; tab switches.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={proctoringEnabled}
+                  onClick={() => setProctoringEnabled((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                    proctoringEnabled ? "bg-emerald-600" : "bg-gray-300"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                      proctoringEnabled ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
 
               <motion.button 
                 onClick={handleStart}
